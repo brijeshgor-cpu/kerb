@@ -6,6 +6,7 @@ import { Game } from '../core/game.js';
 import { MODES, MODE_ORDER } from '../core/modes.js';
 import { TIERS } from '../core/scoring.js';
 import { trainState, objX } from '../core/lanes.js';
+import { SLOW_TIME } from '../core/powerups.js';
 import { dailyKey, dailySeed, dailyNumber } from '../core/rng.js';
 import { Renderer } from '../render/renderer.js';
 import { CHARACTERS } from '../render/characters.js';
@@ -67,6 +68,7 @@ function bestFor(id) {
 function show(name) {
   screen = name;
   snd.setMode(name === 'play' ? 'game' : name === 'pause' ? 'pause' : name === 'over' ? 'over' : 'menu');
+  if (name !== 'play') snd.setSlow(false);
   for (const el of document.querySelectorAll('.screen')) el.classList.remove('on');
   const playing = name === 'play' || name === 'pause' || name === 'over';
   $('#hud').classList.toggle('hidden', !playing);
@@ -209,11 +211,15 @@ function updateHud(force) {
   if (!game) return;
   const sc = game.sc, s = Math.floor(sc.score);
   const best = Math.max(bestFor(modeId), 0);
-  const key = `${s}|${sc.tier}|${game.moves}|${Math.round(sc.m)}|${best}`;
+  const pu = game.pu, slowLeft = pu.slowUntil > game.t ? (pu.slowUntil - game.t) / SLOW_TIME : 0;
+  const key = `${s}|${sc.tier}|${game.moves}|${Math.round(sc.m)}|${best}|${pu.shield}|${Math.ceil(slowLeft * 40)}`;
   if (!force && key === lastHud) return;
   lastHud = key;
   $('#score').textContent = s;
   $('#hudBest').textContent = game.mode.zen ? `ZEN · ${(game.mode.zenLevel || 'normal').toUpperCase()}` : game.practice ? `PRACTICE · BEST ${best}` : `BEST ${best}`;
+  const pups = $('#pups'), want = (pu.shield ? 's' : '') + (slowLeft ? 'm' : '');
+  if (pups.dataset.k !== want) { pups.dataset.k = want; pups.innerHTML = (pu.shield ? '<div class="pu shield" title="Shield"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="#fff" stroke="#1E2A33" stroke-width="2" stroke-linejoin="round"/></svg></div>' : '') + (slowLeft ? '<div class="pu slow" title="Slow-mo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fff" stroke="#1E2A33" stroke-width="2"/><path d="M12 7v5l3 2" stroke="#1E2A33" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>' : ''); }
+  const sl = pups.querySelector('.slow'); if (sl) sl.style.setProperty('--left', slowLeft.toFixed(3));
   const mult = $('#mult');
   mult.classList.toggle('hidden', sc.tier === 0);
   mult.querySelector('b').textContent = '×' + TIERS[sc.tier].mult;
@@ -243,6 +249,18 @@ function handleEvents(now) {
       case 'crossing': snd.play('crossing'); R.popup('+' + Math.round(e.pts), vis.x, vis.row + 0.6, '#7FC79A'); toast('Tough crossing', 'good', 1); break;
       case 'milestone': toast(`${e.name} +${e.pts}`, 'acc', 1.8); snd.play('milestone'); break;
       case 'slide': snd.play('slide'); if (!iceHint) { iceHint = true; toast('Ice: you slide one extra cell', '', 2); } break;
+      case 'powerup': {
+        snd.play('pickup');
+        const sh = e.kind === 'shield';
+        snd.play(sh ? 'shieldUp' : 'slowStart');
+        R.popup(sh ? 'SHIELD' : 'SLOW-MO', e.col + 0.5, e.row + 0.9, sh ? '#8CCBFF' : '#CDB2FF');
+        R.burst(e.col + 0.5, e.row);
+        toast(sh ? 'Shield: survives one hit' : 'Slow-mo: traffic at half speed', 'good', 1.3);
+        haptic(S.settings.haptics, sh ? [15, 30, 15] : 25);
+        break;
+      }
+      case 'shieldUsed': snd.play('shieldBreak'); toast('Shield saved you!', 'acc', 1.3); R.burst(game.p.x, game.p.row); R.shake = 0.6; haptic(S.settings.haptics, [30, 40, 30]); break;
+      case 'slowEnd': snd.play('slowEnd'); break;
       case 'recover': toast('Back to the pavement', '', 1.2); snd.play('recover'); break;
       case 'death': {
         snd.play({ water: 'splash', swept: 'splash', train: 'crash', tram: 'crash', plane: 'crash', caught: 'caught', moves: 'outOfMoves' }[e.cause] || 'bonk');
@@ -264,9 +282,9 @@ function handleEvents(now) {
     for (let r = game.p.row - 1; r <= game.p.row + 4; r++) {
       const row = game.world.get(r);
       if (!row || row.kind !== 'rail' || row.part) continue;
-      const s = trainState(row.lane, game.t);
+      const s = trainState(row.lane, game.wt);
       if (s.warning && !s.active) {
-        const cyc = Math.floor((game.t + row.lane.off) / row.lane.P);
+        const cyc = Math.floor((game.wt + row.lane.off) / row.lane.P);
         if (bellSeen.get(row.lane) !== cyc) { bellSeen.set(row.lane, cyc); snd.play('bell'); }
       }
     }
@@ -422,9 +440,9 @@ function ambience() {
   for (let r = game.p.row - 2; r <= game.p.row + 3; r++) {
     const row = game.world.get(r); if (!row) continue;
     const near = 1 - Math.abs(r - game.p.row - 0.5) / 4;
-    if (row.kind === 'road') for (const o of row.lane.objs) { const d = Math.abs(objX(row.lane, o, game.t) + o.len / 2 - px); if (d < 5) traffic += (1 - d / 5) * near; }
+    if (row.kind === 'road') for (const o of row.lane.objs) { const d = Math.abs(objX(row.lane, o, game.wt) + o.len / 2 - px); if (d < 5) traffic += (1 - d / 5) * near; }
     if (row.kind === 'river') water = Math.max(water, near);
-    if (row.kind === 'rail' && !row.part) { const s = trainState(row.lane, game.t); if (s.active) { const d = Math.abs(s.x + s.len / 2 - px) - s.len / 2; rail = Math.max(rail, Math.max(0, 1 - Math.max(0, d) / 10) * near); } }
+    if (row.kind === 'rail' && !row.part) { const s = trainState(row.lane, game.wt); if (s.active) { const d = Math.abs(s.x + s.len / 2 - px) - s.len / 2; rail = Math.max(rail, Math.max(0, 1 - Math.max(0, d) / 10) * near); } }
   }
   snd.ambience(traffic, water, rail);
 }
@@ -440,7 +458,7 @@ function frame(now) {
     while (acc >= STEP && n < 24) { game.step(STEP); acc -= STEP; n++; }
     if (n >= 24) acc = 0;
     handleEvents(now);
-    if (screen === 'play') { updateHud(); snd.setLevel(game.sc.tier); }
+    if (screen === 'play') { updateHud(); snd.setLevel(game.sc.tier); snd.setSlow(game.state === 'play' && game.rate < 0.999); }
     if (now - ambAt > 120) { ambAt = now; ambience(); }
   }
   if (game) R.draw(game, now);

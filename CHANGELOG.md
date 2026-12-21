@@ -2,6 +2,21 @@
 
 Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
 
+## v1.4 — 2026-12-21
+- Power-ups on road cells (`src/core/powerups.js`). Hop onto one to collect it; vehicles drive over them, so grabbing
+  one is a risk.
+  - **Shield** (blue): survives the next hit from a vehicle, train, tram or aircraft, or a fall in the river (you go
+    back to the last safe ground), then 1.5 s of protection. It doesn't stop the kerb catching you. One at a time.
+  - **Slow-mo** (purple clock): the world (traffic, trains, lights, rivers) runs at half speed for 5 s, easing in and
+    out; a second one extends it. Your hops, the camera and the score clock stay at full speed. Purple tint, muffled music.
+- About one every 16–40 rows on roads, from row 12. Placement comes from the run's seed.
+- In Classic, Rush Hour, Night Shift and Zen. Not in Daily Crossing (the same test for everyone) or Precision.
+  Runs with power-ups count towards records and achievements as normal.
+- HUD chips show a held shield and the slow-mo time left; new pickup, shield and slow-mo sounds.
+- Simulation: a separate world clock (`Game.wt`) drives everything that moves; tests cover placement, modes, the
+  shield (road and river), slow-mo speed and easing. Bot simulations run without power-ups so they keep measuring
+  the generator.
+
 ## v1.3 — 2026-12-21
 - Every character moves its own way (`src/render/moves.js`): Fox spring hop, Tiny Pedestrian brisk stroll, Cat low
   pounce, Frog big leap, Rabbit double bounce, Duck waddle, Penguin shuffle, Raccoon sneak, Panda roly-poly (a full roll

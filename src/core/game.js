@@ -9,6 +9,7 @@ import { modeConfig } from './modes.js';
 import { VEH } from './biomes.js';
 import { dangerAt, sweptHit, supportAt, drift, snap, colOf } from './collision.js';
 import { iceSlide } from './pathfind.js';
+import { rollPickup, puEnabled, slowRate, SLOW_TIME, GUARD_TIME } from './powerups.js';
 
 export const CAUSES = {
   vehicle: 'Hit by a vehicle', train: 'Hit by a train', tram: 'Hit by a tram', plane: 'Clipped by an aircraft',
@@ -34,6 +35,10 @@ export class Game {
     this.biomes = new Set(['suburbia']);
     this.cause = null; this.causeDetail = null; this.recoveries = 0;
     this.warn = 0;
+    // World clock: traffic, trains, lights and rivers follow wt, which slow-mo runs at half speed. Player hops,
+    // the camera and scoring follow t.
+    this.wt = 0; this.rate = 1;
+    this.pu = { on: o.powerups ?? puEnabled(this.modeId), list: new Map(), scan: 0, last: -99, shield: false, slowFrom: 0, slowUntil: 0, got: 0, used: 0 };
     this.world.ensure(45);
   }
   get getRow() { return (i) => this.world.get(i); }
@@ -67,9 +72,11 @@ export class Game {
 
   step(dt = STEP) {
     if (this.state !== 'play' && this.state !== 'ready') return;
-    const t0 = this.t;
+    const t0 = this.t, w0 = this.wt;
     this.t += dt;
-    const t = this.t, P = this.p, W = this.world;
+    this.rate = slowRate(this.t, this.pu.slowFrom, this.pu.slowUntil);
+    this.wt += dt * this.rate;
+    const t = this.t, wt = this.wt, P = this.p, W = this.world;
     const playing = this.state === 'play';
     if (playing) { this.idle += dt; this.playTime += dt; }
 
@@ -77,13 +84,13 @@ export class Game {
     if (!P.hop && this.queue.length && playing) this.tryMove(this.queue.shift());
 
     if (!P.hop && P.on) {
-      P.x += drift(W.get(P.row), P.on, t0, t);
+      P.x += drift(W.get(P.row), P.on, w0, wt);
       if (P.x < 0.02 || P.x > COLS - 0.02) return this.die('swept');
     }
     if (P.ghost > 0) P.ghost -= dt;
     else {
       const oc = this.occupancy(), R = W.get(oc.row);
-      const hit = sweptHit(R, oc.x, t0, t);
+      const hit = sweptHit(R, oc.x, w0, wt);
       if (hit) {
         const sub = R.kind === 'rail' ? R.lane.sub : null;
         return this.die(sub === 'plane' ? 'plane' : sub === 'tram' ? 'tram' : sub ? 'train' : 'vehicle',
@@ -97,7 +104,7 @@ export class Game {
       this.pending = this.pending.filter((n) => {
         if (t > n.until) return false;
         if (t < n.from || this.nmRows.has(n.row) || oc.row === n.row) return true;
-        if (dangerAt(W.get(n.row), n.x, t, 0)) { this.awardNear(n.row, 'behind'); return false; }
+        if (dangerAt(W.get(n.row), n.x, wt, 0)) { this.awardNear(n.row, 'behind'); return false; }
         return true;
       });
     }
@@ -117,12 +124,14 @@ export class Game {
 
     W.ensure(P.row + 45);
     W.prune(Math.floor(this.cam.y) - 12);
+    if (this.pu.on) this.placePickups(P.row + 40);
+    if (this.pu.slowUntil && t >= this.pu.slowUntil) { this.pu.slowUntil = 0; this.emit({ type: 'slowEnd' }); }
   }
 
   tryMove(dir) {
     const P = this.p, W = this.world, R = W.get(P.row);
     let x = P.x;
-    if (P.on) x += drift(R, P.on, this.t, this.t + HOP_TIME);
+    if (P.on) x += drift(R, P.on, this.wt, this.wt + HOP_TIME * this.rate);
     let tr = P.row, tx = x;
     if (dir === DIR.UP) tr++; else if (dir === DIR.DOWN) tr--; else if (dir === DIR.LEFT) tx--; else if (dir === DIR.RIGHT) tx++;
     const T = W.get(tr);
@@ -150,7 +159,7 @@ export class Game {
     P.row = h.toRow; P.x = h.toX; P.hop = null;
     const T = W.get(P.row);
     if (T.kind === 'river') {
-      const ob = supportAt(T, P.x, this.t);
+      const ob = supportAt(T, P.x, this.wt);
       if (!ob && P.ghost <= 0) return this.die('water');
       P.on = ob;
       this.emit({ type: 'landWater', what: ob ? ob.type : null });
@@ -164,11 +173,12 @@ export class Game {
       const b = W.biome(P.row);
       if (!this.biomes.has(b.id)) { this.biomes.add(b.id); this.sc.milestone(b.name); }
       if ((T.kind === 'road' || T.kind === 'rail') && !this.nmRows.has(P.row)) {
-        for (let s = this.t - NEAR_WINDOW; s < this.t - HOP_TIME * 0.5; s += 0.025) {
+        for (let s = this.wt - NEAR_WINDOW * this.rate; s < this.wt - HOP_TIME * 0.5 * this.rate; s += 0.025 * this.rate) {
           if (dangerAt(T, P.x, s, 0)) { this.awardNear(P.row, 'ahead'); break; }
         }
       }
     }
+    if (this.pu.on) this.collect(P.row, P.x);
     if (T.kind === 'safe') {
       P.lastSafe = { row: P.row, x: P.x };
       if (T.ice && T.ice[colOf(P.x)] && !h.slide) {
@@ -188,6 +198,7 @@ export class Game {
   }
 
   die(cause, detail) {
+    if (this.pu.shield && cause !== 'caught' && cause !== 'moves') return this.useShield(cause);
     if (this.mode.zen) {
       const P = this.p;
       this.recoveries++;
@@ -202,6 +213,36 @@ export class Game {
     this.cause = cause; this.causeDetail = detail || null;
     this.state = 'dead';
     this.emit({ type: 'death', cause, detail });
+  }
+  // Pickups ahead of the player, decided row by row from the seed.
+  placePickups(upTo) {
+    const pu = this.pu;
+    if (!pu.on) return;
+    for (; pu.scan <= upTo; pu.scan++) {
+      const p = rollPickup(this.seed, pu.scan, this.world.get(pu.scan), pu.last);
+      if (p) { pu.list.set(p.row, p); pu.last = p.row; }
+    }
+    for (const r of pu.list.keys()) if (r < this.cam.y - 14) pu.list.delete(r);
+  }
+  pickupAt(row) { const p = this.pu.list.get(row); return p && !p.got ? p : null; }
+  collect(row, x) {
+    const p = this.pickupAt(row);
+    if (!p || colOf(x) !== p.col) return;
+    p.got = true; this.pu.got++;
+    if (p.kind === 'shield') this.pu.shield = true;
+    else { if (!(this.pu.slowUntil > this.t)) this.pu.slowFrom = this.t; this.pu.slowUntil = this.t + SLOW_TIME; }
+    this.emit({ type: 'powerup', kind: p.kind, row, col: p.col });
+  }
+  // The shield takes the hit: a short spell of protection where you are; in water, back to the last safe ground.
+  useShield(cause) {
+    const P = this.p;
+    this.pu.shield = false; this.pu.used++;
+    P.ghost = GUARD_TIME;
+    if (cause === 'water' || cause === 'swept') {
+      P.hop = null; P.on = null; this.queue.length = 0;
+      P.row = P.lastSafe.row; P.x = P.lastSafe.x;
+    }
+    this.emit({ type: 'shieldUsed', cause });
   }
   end(cause) { this.cause = cause; this.state = 'dead'; this.emit({ type: 'death', cause }); }
 
@@ -221,6 +262,7 @@ export class Game {
       bestStreak: s.bestStreak, crossings: s.crossings, time: Math.round(this.playTime * 10) / 10,
       cause: this.cause, causeText: this.causeText(), biomes: [...this.biomes], moves: this.movesMade,
       zenLevel: this.mode.zen ? this.mode.zenLevel || 'normal' : null,
+      powerups: this.pu.got, shields: this.pu.used,
     };
   }
   // Run the simulation forward (tests/bots).

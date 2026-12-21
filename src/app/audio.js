@@ -146,6 +146,11 @@ export class Sound {
       case 'recover': this.voice(300, t, 0.35, { type: 'triangle', to: 1200, vol: 0.08, verb: 0.4 }); break;
       case 'start': this.voice(hz('C5'), t, 0.08, { type: 'square', vol: 0.04, lp: 2000 }); this.voice(hz('G5'), t + 0.07, 0.14, { type: 'square', vol: 0.04, lp: 2000 }); break;
       case 'click': this.voice(1250, t, 0.035, { type: 'triangle', vol: 0.06 }); break;
+      case 'pickup': ['C6', 'E6', 'G6', 'C7'].forEach((nn, i) => this.voice(hz(nn), t + i * 0.045, 0.16, { type: 'triangle', vol: 0.07, verb: 0.5 })); break;
+      case 'shieldUp': this.voice(hz('G5'), t + 0.18, 0.35, { type: 'sine', to: hz('G6'), glide: 0.25, vol: 0.06, verb: 0.6, vib: 6 }); break;
+      case 'shieldBreak': this.noise(t, 0.25, { ft: 'highpass', f: 3000, fTo: 6000, vol: 0.12 }); [1760, 2350, 3130].forEach((f, i) => this.bell(f, t + i * 0.03, 0.05)); this.voice(500, t, 0.3, { type: 'triangle', to: 900, vol: 0.06 }); break;
+      case 'slowStart': this.voice(900, t + 0.15, 0.6, { type: 'sine', to: 220, glide: 0.5, vol: 0.08, verb: 0.6 }); this.noise(t + 0.15, 0.5, { ft: 'lowpass', f: 2400, fTo: 400, vol: 0.06, attack: 0.1 }); break;
+      case 'slowEnd': this.voice(220, t, 0.45, { type: 'sine', to: 880, glide: 0.4, vol: 0.07, verb: 0.4 }); break;
       case 'unlock': ['E6', 'G6', 'C7'].forEach((nn, i) => this.bell(hz(nn), t + i * 0.09, 0.05)); break;
     }
   }
@@ -188,11 +193,13 @@ export class Sound {
     const t = this.ctx.currentTime;
     const v = this.musicOn ? this.musicVol * (this.mode === 'pause' ? 0.35 : this.mode === 'over' ? 0.6 : 1) * 0.55 : 0;
     this.mBus.gain.setTargetAtTime(v, t, 0.25);
-    this.mFilter.frequency.setTargetAtTime(this.mode === 'pause' ? 700 : this.mode === 'over' ? 2200 : 16000, t, 0.3);
+    this.mFilter.frequency.setTargetAtTime(this.mode === 'pause' ? 700 : this.mode === 'over' ? 2200 : this.slow ? 1400 : 16000, t, 0.3);
   }
   // 'menu' | 'game' | 'pause' | 'over'
   setMode(m) { if (m === this.mode) return; const fromMenu = this.mode === 'menu' || this.mode === 'over'; this.mode = m; if (m === 'game' && fromMenu) this.level = 0; this.applyMusicLevel(); }
   setLevel(k) { this.level = k; }
+  // Slow-mo muffles the music while it lasts.
+  setSlow(on) { if (on === !!this.slow) return; this.slow = on; this.applyMusicLevel(); }
   startMusic() {
     if (this.timer || !this.ctx) return;
     this.next = this.ctx.currentTime + 0.1;

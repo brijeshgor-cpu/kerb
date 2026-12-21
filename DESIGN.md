@@ -53,6 +53,13 @@ Points: +1 a new row, +3 a near miss, +2 a tough crossing. Tiers at 0/8/20/38/62
 momentum decays at 1.2 + 4% a second (a 2 s pause never drops more than one tier; tested). A backward hop costs 3, a
 second within 3 s costs 5.
 
+## Power-ups (v1.4)
+Shield and Slow-mo sit on road cells, about one every 16–40 rows from row 12, decided per row from the seed
+(`rollPickup`). They're on roads on purpose: grabbing one means stepping into traffic. Slow-mo slows a separate world
+clock (`wt`) that every moving thing reads, so the analytic lanes, lights and timetables stay exact; the player's
+hops, the camera and scoring keep the real clock, so slow-mo buys reaction time without freezing the pressure. Off in
+Daily Crossing and Precision, where every player must face the same test.
+
 ## Environments (70 rows each, then they repeat)
 Suburbia (cars, bikes, zebra crossings, parks) → Countryside (tractors, narrow roads, more rivers, fences, sheep) →
 London (black cabs, double-deckers, cycle lanes, underground trains, more lights) → Downtown (delivery vans, trams,

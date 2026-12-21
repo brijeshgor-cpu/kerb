@@ -6,7 +6,7 @@ export const river = (i, lane) => ({ i, kind: 'river', type: 'river', biome: 'su
 export const rail = (i, lane) => ({ i, kind: 'rail', type: 'rail', biome: 'suburbia', block: new Uint8Array(COLS), lane: { kind: 'rail', sub: 'train', ...lane }, g: 0 });
 // A game whose first rows are replaced by hand-built ones (the rest is open grass).
 export function customGame(rows, o = {}) {
-  const g = new Game({ seed: 7, ...o });
+  const g = new Game({ seed: 7, powerups: false, ...o });
   g.world.rows.clear();
   for (const r of rows) g.world.rows.set(r.i, r);
   for (let i = rows.length; i < 200; i++) g.world.rows.set(i, safe(i));

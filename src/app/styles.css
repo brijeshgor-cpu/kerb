@@ -26,6 +26,15 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #mult b { font-size: 20px; color: var(--accent); line-height: 1; }
 #mult span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
 #mult.pop { animation: pop .35s; }
+/* Active power-ups: round chips under the multiplier; slow-mo shows the time left as a ring. */
+#pups { display: flex; gap: 6px; }
+#pups .pu { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; position: relative; border: 2.5px solid #1E2A33; box-shadow: 0 3px 10px rgba(0,0,0,.3); animation: pop .35s; }
+#pups .pu svg { width: 20px; height: 20px; }
+#pups .pu.shield { background: #4FA8E8; }
+#pups .pu.slow { background: conic-gradient(#A57BE0 calc(var(--left) * 1turn), #4A3B66 0); }
+#pups .pu.slow::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #A57BE0; }
+#pups .pu.slow svg { position: relative; }
+body.reduce-motion #pups .pu { animation: none; }
 @keyframes pop { 40% { transform: scale(1.18); } }
 #movesLeft { padding: 6px 10px; border-radius: 12px; background: rgba(23,28,35,.55); font-weight: 800; font-size: 16px; }
 #movesLeft small { display: block; font-size: 9px; letter-spacing: 1px; color: var(--muted); font-weight: 700; }

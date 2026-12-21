@@ -41,7 +41,7 @@ export const BOTS = {
 
 export function runBot(name, seed, o = {}) {
   const bot = BOTS[name], rng = makeRng(seed ^ 0xA5A5);
-  const g = new Game({ mode: o.mode || 'classic', seed, zenLevel: o.zenLevel });
+  const g = new Game({ mode: o.mode || 'classic', seed, zenLevel: o.zenLevel, powerups: o.powerups ?? false });
   const maxT = o.maxT ?? 150, maxRow = o.maxRow ?? 600;
   let next = 0;
   g.input(DIR.STAY); // start the run

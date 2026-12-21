@@ -59,7 +59,7 @@ export class Renderer {
     if (this.shake > 0 && this.settings.motion) { shx = (Math.random() - 0.5) * this.shake * T * 0.15; this.shake = Math.max(0, this.shake - 0.06); }
     c.save(); c.translate(shx, 0);
     c.fillStyle = '#171C23'; c.fillRect(-20, 0, W + 40, H);
-    const t = g.t, rBot = Math.floor(camY) - 1, rTop = Math.ceil(camY + H / T) + 1;
+    const t = g.wt ?? g.t, rBot = Math.floor(camY) - 1, rTop = Math.ceil(camY + H / T) + 1;
     const W_ = g.world;
     const rows = [];
     for (let r = rBot; r <= rTop; r++) { const R = W_.get(r); if (R) rows.push(R.i === r ? R : { ...R, i: r }); }
@@ -68,6 +68,7 @@ export class Renderer {
     c.fillStyle = 'rgba(12,16,22,0.38)';
     c.fillRect(-20, 0, this.sx(0) + 20, H); c.fillRect(this.sx(COLS), 0, W, H);
     for (const R of rows) if (R.kind === 'river') this.platforms(R, camY, t);
+    if (g.pu && g.pu.on) for (const R of rows) { const p = g.pickupAt(R.i); if (p) this.pickup(p, camY, now); }
     const vis = g.visual();
     const prow = Math.round(vis.row);
     for (let k = rows.length - 1; k >= 0; k--) {
@@ -81,6 +82,7 @@ export class Renderer {
     if (this.settings.effects !== 'off' || g.mode.night) this.lighting(g, rows, camY, t, tod, vis);
     if (this.settings.effects !== 'off') this.weather(g.world.weather(g.p.row), now, tod);
     this.effects(g, camY, now, vis);
+    if (g.rate < 0.999) this.slowTint(1 - g.rate, now);
     c.restore();
   }
 
@@ -380,6 +382,50 @@ export class Renderer {
     c.save(); c.translate(px, py); if (ps.rot) c.rotate(ps.rot);
     drawCharacterInk(c, id, 0, ps.pivot === 'mid' ? s * 0.55 : 0, s, P.face, sq, alpha * ps.alpha, this.dpr);
     c.restore();
+    if (g.pu && g.pu.shield) this.shieldBubble(px, base - lift - s * 0.62, now);
+  }
+  // A power-up token floating over its road cell: shield (blue) or slow-mo (purple clock).
+  pickup(p, camY, now) {
+    const c = this.c, T = this.T, cx = this.sx(p.col + 0.5), base = this.sy(p.row, camY) + T * 0.5;
+    const bob = this.settings.motion ? Math.sin(now / 260 + p.row) * T * 0.06 : 0, r = T * 0.27, y = base - T * 0.08 + bob;
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(cx, base + T * 0.26, r * 0.8, r * 0.28, 0, 0, 7); c.fill();
+    const pul = this.settings.motion ? (now / 900 + p.row * 0.3) % 1 : 0.4;
+    const col = p.kind === 'shield' ? '#4FA8E8' : '#A57BE0';
+    c.strokeStyle = col; c.globalAlpha = 0.7 * (1 - pul); c.lineWidth = T * 0.05;
+    c.beginPath(); c.arc(cx, y, r * (1 + pul * 0.8), 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.beginPath(); c.arc(cx, y, r, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = this.lw * 1.4; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.arc(cx - r * 0.35, y - r * 0.4, r * 0.22, 0, 7); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill();
+    c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = this.lw;
+    if (p.kind === 'shield') {
+      const w = r * 0.62, h = r * 0.78;
+      c.beginPath(); c.moveTo(cx, y - h * 0.62); c.lineTo(cx + w * 0.62, y - h * 0.42); c.quadraticCurveTo(cx + w * 0.58, y + h * 0.35, cx, y + h * 0.62);
+      c.quadraticCurveTo(cx - w * 0.58, y + h * 0.35, cx - w * 0.62, y - h * 0.42); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(cx, y - h * 0.45); c.lineTo(cx, y + h * 0.45); c.strokeStyle = col; c.lineWidth = this.lw * 1.2; c.stroke();
+    } else {
+      const k = r * 0.58;
+      c.beginPath(); c.arc(cx, y, k, 0, 7); c.fill(); c.stroke();
+      const a = now / 700;
+      c.strokeStyle = INK; c.lineWidth = this.lw * 1.1; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(cx, y); c.lineTo(cx + Math.cos(a) * k * 0.7, y + Math.sin(a) * k * 0.7); c.moveTo(cx, y); c.lineTo(cx, y - k * 0.5); c.stroke();
+      c.lineCap = 'butt';
+    }
+  }
+  // Bubble around the player while a shield is held.
+  shieldBubble(cx, cy, now) {
+    const c = this.c, T = this.T, r = T * 0.52 * (1 + (this.settings.motion ? Math.sin(now / 200) * 0.03 : 0));
+    const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(0.7, 'rgba(110,190,255,0.14)'); g.addColorStop(1, 'rgba(110,190,255,0.38)');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(160,215,255,0.95)'; c.lineWidth = this.lw * 1.1; c.stroke();
+    c.beginPath(); c.arc(cx, cy, r * 0.8, -2.5, -1.7); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = this.lw * 1.3; c.lineCap = 'round'; c.stroke(); c.lineCap = 'butt';
+  }
+  // Slow-mo: a cool tint and soft vignette, stronger the slower the world runs.
+  slowTint(k, now) {
+    const c = this.c, W = this.W, H = this.H, a = Math.min(1, k / 0.5);
+    c.fillStyle = `rgba(120,90,220,${0.12 * a})`; c.fillRect(-20, 0, W + 40, H);
+    const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(60,40,140,0)'); g.addColorStop(1, `rgba(60,40,140,${0.45 * a})`);
+    c.fillStyle = g; c.fillRect(-20, 0, W + 40, H);
   }
   puff(x, row, n = 4) { if (this.settings.motion && this.settings.effects !== 'off') for (let k = 0; k < n; k++) this.puffs.push({ x, row, a: (k / n) * Math.PI + Math.PI * 0.05, t0: performance.now() }); }
   burst(x, row) { this.bursts = this.bursts || []; this.bursts.push({ x, row, t0: performance.now() }); }

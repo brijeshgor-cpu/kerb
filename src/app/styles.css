@@ -53,8 +53,26 @@ body.reduce-motion #mult.pop { animation: none; }
 .screen.on { display: flex; }
 #home { align-items: flex-end; justify-content: center; background: linear-gradient(180deg, rgba(23,28,35,.15) 0%, rgba(23,28,35,.35) 45%, rgba(23,28,35,.92) 78%); }
 .home-inner { width: 100%; max-width: 420px; padding: 0 24px calc(var(--safe-b) + 26px); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.logo { margin: 0; font-size: 76px; font-weight: 900; letter-spacing: 14px; padding-left: 14px; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,.35); }
-.tag { margin: 8px 0 26px; color: var(--accent); font-weight: 600; letter-spacing: 1px; }
+/* Logo: chunky rounded letters in the game's car colours, ink outline, a stacked 3D edge, each letter tilted a little
+   and hopping in turn. */
+.logo { margin: 0; display: flex; gap: 6px; font-size: 84px; font-weight: 900; line-height: 1; letter-spacing: 0;
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; }
+.logo span { display: inline-block; color: var(--c); -webkit-text-stroke: 7px #1E2A33; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #1E2A33, 0 4px 0 #1E2A33, 0 6px 0 #1E2A33, 0 8px 0 #1E2A33, 0 10px 0 #1E2A33, 0 18px 22px rgba(0,0,0,.45);
+  transform: rotate(var(--r)); animation: logoHop 3.2s cubic-bezier(.3,.7,.4,1) infinite; animation-delay: var(--d); }
+.logo span:nth-child(1) { --c: #F2C94C; --r: -7deg; --d: 0s; }
+.logo span:nth-child(2) { --c: #E8665A; --r: 4deg;  --d: .12s; }
+.logo span:nth-child(3) { --c: #5FA8E8; --r: -3deg; --d: .24s; }
+.logo span:nth-child(4) { --c: #6CC08A; --r: 6deg;  --d: .36s; }
+@keyframes logoHop {
+  0%, 22%, 100% { transform: translateY(0) rotate(var(--r)) scale(1, 1); }
+  4% { transform: translateY(2px) rotate(var(--r)) scale(1.08, .9); }
+  10% { transform: translateY(-14px) rotate(var(--r)) scale(.95, 1.06); }
+  16% { transform: translateY(1px) rotate(var(--r)) scale(1.06, .94); }
+}
+body.reduce-motion .logo span { animation: none; }
+@media (prefers-reduced-motion: reduce) { .logo span { animation: none; } }
+.tag { margin: 14px 0 26px; padding: 6px 14px; border-radius: 999px; background: rgba(23,28,35,.72); color: var(--accent); font-weight: 700; letter-spacing: 1px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .primary { background: var(--accent); color: #1B1F24; font-weight: 800; border-radius: 16px; padding: 14px 22px; font-size: 17px; width: 100%; box-shadow: 0 8px 24px rgba(233,184,109,.25); transition: transform .08s; }
 .primary:active { transform: scale(.98); }
 .primary.big { font-size: 20px; padding: 17px; letter-spacing: .5px; }
@@ -142,7 +160,7 @@ input[type=range] { accent-color: var(--accent); width: 130px; }
 .unl { font-size: 13px; color: var(--good); font-weight: 700; }
 
 @media (min-width: 760px) {
-  .logo { font-size: 96px; }
+  .logo { font-size: 104px; }
   .char-grid { grid-template-columns: repeat(4, 1fr); }
   .tiles { grid-template-columns: repeat(4, 1fr); }
 }

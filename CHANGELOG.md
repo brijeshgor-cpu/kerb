@@ -2,6 +2,11 @@
 
 Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
 
+## v1.1 — 2026-12-21
+- Bolder logo: chunky rounded letters in the game's car colours (yellow, red, blue, green) with an ink outline and a
+  stacked 3D edge, each tilted a little and hopping in turn. The hop stops with Reduce motion.
+- The tagline sits on a dark pill so it stays readable over the traffic behind it.
+
 ## v1.0 — 2026-12-21
 First numbered release: everything below, as one version.
 - Fills the whole screen on iPhone; new home-screen icon; soundtrack that builds with your multiplier, new sound

@@ -370,7 +370,24 @@ $('#overStatsBtn').onclick = () => { cameFromOver = true; statsTab = modeId === 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); snd.setVisible(!document.hidden); });
 // Browsers only allow sound after a tap or key press: start audio on the first one anywhere.
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => snd.unlock(), { capture: true });
-window.addEventListener('resize', () => R.resize());
+// Fill the whole screen. In an iPhone Home Screen app, iOS can report a viewport shorter than the screen (it leaves out
+// the status bar), which left a blank strip at the bottom: size the app to the full screen height there.
+function fitScreen() {
+  const standalone = navigator.standalone === true; // iOS Home Screen apps only (Android reports its real height)
+  let h = window.innerHeight;
+  const sc = window.screen; // (main.js has its own `screen` variable)
+  if (standalone && sc.width && sc.height) {
+    const portrait = window.innerHeight >= window.innerWidth;
+    h = Math.max(h, portrait ? Math.max(sc.width, sc.height) : Math.min(sc.width, sc.height));
+  }
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  R.resize();
+}
+fitScreen();
+window.addEventListener('resize', fitScreen);
+window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+window.addEventListener('pageshow', fitScreen);
+if (window.visualViewport) visualViewport.addEventListener('resize', fitScreen);
 window.addEventListener('blur', () => pause());
 
 // ---------- ambience: what's around the player ----------

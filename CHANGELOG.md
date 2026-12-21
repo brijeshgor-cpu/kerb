@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 — 2026-12-21: full screen on iPhone
+- iPhone Home Screen app: iOS reported a viewport shorter than the screen, which left a blank strip at the bottom. The
+  app is now sized to the full screen height there (`fitScreen()` in `main.js`, re-run on resize and rotation).
+- Portrait phones: the 9 playable columns fill the width, without the shaded strips at each side.
+
 ## 1.2.1 — 2026-12-21: app icon
 - New home-screen icon drawn with the game's own sprites: the fox mid-hop over a road with a car coming, ink outlines,
   a near-miss spark. Full bleed (iOS and Android add their own rounded or round mask; the fox sits in the safe zone).

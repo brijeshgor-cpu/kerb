@@ -39,7 +39,8 @@ export class Renderer {
     const W = this.cv.clientWidth || window.innerWidth, H = this.cv.clientHeight || window.innerHeight;
     this.W = W; this.H = H; this.dpr = dpr;
     for (const cv of [this.cv, this.dark]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    this.T = Math.floor(Math.min(W / 9.6, H / 11.5));
+    // Portrait phones: the 9 playable columns fill the width (no shaded side strips). Wider screens keep a margin.
+    this.T = W < H && W / 9 <= H / 11.5 ? Math.ceil(W / 9) : Math.floor(Math.min(W / 9.6, H / 11.5));
     this.ox = Math.round(W / 2 - (COLS * this.T) / 2);
     this.lw = Math.max(1.5, this.T * 0.05);
     if (this.spr) this.spr.clear();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 — 2026-12-21: app icon
+- New home-screen icon drawn with the game's own sprites: the fox mid-hop over a road with a car coming, ink outlines,
+  a near-miss spark. Full bleed (iOS and Android add their own rounded or round mask; the fox sits in the safe zone).
+- Sizes: 180 (Apple touch icon), 192, 512 (also maskable), 1024, and a 32-pixel favicon. Rebuild them with
+  `node tools/make-icons.cjs` from `tools/icon.html`.
+
 ## 1.2.0 — 2026-12-21: music and sound
 - Original soundtrack, "One Step Further" (112 bpm, C major, 16-bar loop), synthesised live with a look-ahead
   scheduler. It builds with your momentum: bass, plucks, kick and hats at ×1; snare at ×1.5; lead melody at ×2;

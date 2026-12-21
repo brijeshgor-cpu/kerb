@@ -1,6 +1,6 @@
 // Offline support: cache the app shell on install, serve cache-first, refresh in the background.
-const CACHE = 'kerb-v3';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+const CACHE = 'kerb-v4';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'src/app/styles.css', 'src/app/main.js', 'src/app/audio.js', 'src/app/save.js', 'src/app/stats.js', 'src/app/input.js',
   'src/render/renderer.js', 'src/render/characters.js', 'src/render/sprites.js', 'src/render/shapes.js',
   'src/core/config.js', 'src/core/rng.js', 'src/core/lanes.js', 'src/core/collision.js', 'src/core/pathfind.js', 'src/core/biomes.js',

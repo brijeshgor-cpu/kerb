@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Kerb icon</title>
+<canvas id="c"></canvas>
+<script type="module">
+// Draws the Kerb app icon with the game's own sprites. Used by tools/make-icons.cjs.
+// ?size=N sets the output size; the art is laid out on a 1024 grid and scaled.
+import { drawCharacterInk, outlined, blit, INK } from '../src/render/sprites.js';
+import { vehicleShape, obstacleShape } from '../src/render/shapes.js';
+const N = +(new URLSearchParams(location.search).get('size') || 1024), k = N / 1024;
+const cv = document.getElementById('c'); cv.width = cv.height = N;
+const c = cv.getContext('2d'); c.scale(k, k);
+const G = '#8FC58A', G2 = '#86BC81', ROAD = '#353D46', PAVE = '#C5C9C5';
+
+// Ground: grass top, kerb, two-lane road, kerb, grass bottom. Full bleed: iOS rounds the corners itself.
+const band = (y, h, col) => { c.fillStyle = col; c.fillRect(0, y, 1024, h); };
+band(0, 1024, G);
+for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) { c.fillStyle = G2; c.fillRect(i * 128, j * 128, 128, 128); }
+const RY = 470, RH = 330;
+band(RY - 44, 44, PAVE); band(RY - 8, 8, 'rgba(0,0,0,0.15)');
+band(RY, RH, ROAD);
+band(RY + RH, 44, PAVE); band(RY + RH, 8, 'rgba(0,0,0,0.25)');
+c.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 20; x < 1024; x += 64) { c.fillRect(x, RY - 44, 4, 36); c.fillRect(x, RY + RH + 8, 4, 36); }
+c.fillStyle = '#F2D06B'; for (let x = -30; x < 1024; x += 150) { c.beginPath(); c.roundRect(x, RY + RH / 2 - 9, 90, 18, 9); c.fill(); }
+
+// Grass tufts and flowers.
+const tuft = (x, y) => { c.strokeStyle = '#6E9E6A'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 12, y - 18); c.lineTo(x - 4, y); c.moveTo(x, y - 26); c.lineTo(x, y); c.moveTo(x + 12, y - 18); c.lineTo(x + 4, y); c.stroke(); };
+const flower = (x, y, col) => { c.fillStyle = col; for (let a = 0; a < 5; a++) { c.beginPath(); c.arc(x + Math.cos(a * 1.257) * 12, y + Math.sin(a * 1.257) * 12, 10, 0, 7); c.fill(); } c.fillStyle = '#F2C94C'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); };
+tuft(120, 120); tuft(900, 330); tuft(80, 960); tuft(930, 930); flower(870, 110, '#FFFFFF'); flower(160, 330, '#F59AB0'); flower(560, 960, '#FFFFFF');
+
+// Scenery with ink outlines, drawn with the game's obstacle shapes on a 256-pixel tile.
+const T = 256, lw = 10;
+const ob = (kind, x, y) => { const s = outlined(T, T * 1.5, 14, lw, 1, (b) => { b.translate(0, T * 0.5); obstacleShape(b, kind, 0, 0, T); }); c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(x + T / 2, y + T * 0.86, T * 0.36, T * 0.1, 0, 0, 7); c.fill(); blit(c, s, x, y - T * 0.5); };
+ob('tree', -60, 120); ob('bush', 760, 140);
+
+// A car coming in from the left.
+const carW = 470, cy = RY + RH / 2 + 18 - T / 2;
+const car = outlined(carW + 60, T, 14, lw, 1, (b) => vehicleShape(b, 'car', 30, carW, 1, '#E8665A', 0, T));
+c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.roundRect(-250, cy + T * 0.72, carW, 40, 20); c.fill();
+blit(c, car, -250, cy);
+
+// The fox, mid-hop and stretched, looking at you, with its shadow on the road and a near-miss spark.
+const fx = 600, feet = 640, s = 330;
+c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(fx, RY + RH / 2 + 70, 150, 34, 0, 0, 7); c.fill();
+const spark = (x, y, r, rot) => { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fillStyle = '#FFE16B'; c.fill(); c.lineWidth = 9; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.restore(); };
+spark(330, 300, 62, 0.2); spark(388, 196, 34, 0.5);
+drawCharacterInk(c, 'fox', fx, feet, s, 2, 1.08, 1, 1);
+document.title = 'ready';
+</script>

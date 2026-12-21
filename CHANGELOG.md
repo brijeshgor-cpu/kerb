@@ -2,6 +2,14 @@
 
 Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
 
+## v1.3 — 2026-12-21
+- Every character moves its own way (`src/render/moves.js`): Fox spring hop, Tiny Pedestrian brisk stroll, Cat low
+  pounce, Frog big leap, Rabbit double bounce, Duck waddle, Penguin shuffle, Raccoon sneak, Panda roly-poly (a full roll
+  each hop), Robot servo step, Astronaut low gravity, Alien hover (floats and flickers mid-hop).
+- Looks only: hop time, path and hitbox are identical for all, so no character has an advantage. Reduce motion turns
+  the styles off.
+- Characters screen: unlocked characters show their move on a loop, with its name.
+
 ## v1.2 — 2026-12-21
 - Distances are shown in metres instead of rows: one hop forward is 3 m (about the width of a road lane; an
   assumption chosen so the numbers feel real), switching to km from 1,000 m. Statistics, the results screen, the home

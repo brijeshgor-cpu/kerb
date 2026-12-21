@@ -10,6 +10,7 @@ import { dailyKey, dailySeed, dailyNumber } from '../core/rng.js';
 import { Renderer } from '../render/renderer.js';
 import { CHARACTERS } from '../render/characters.js';
 import { drawCharacterInk } from '../render/sprites.js';
+import { pose, MOVES } from '../render/moves.js';
 import { Sound, haptic } from './audio.js';
 import { load, save, defaults } from './save.js';
 import { recordRun, view, currentStreak, ACHIEVEMENTS, unlockMet } from './stats.js';
@@ -99,11 +100,27 @@ function renderModes() {
 }
 function charCanvas(id, locked) {
   const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
-  c.width = 72 * dpr; c.height = 72 * dpr;
-  const x = c.getContext('2d'); x.scale(dpr, dpr);
-  x.fillStyle = locked ? '#2A323C' : '#8FC58A'; x.beginPath(); x.ellipse(36, 58, 26, 9, 0, 0, 7); x.fill();
-  drawCharacterInk(x, id, 36, 60, 34, 2, 1, 1, dpr);
+  c.width = 72 * dpr; c.height = 72 * dpr; c.dataset.id = id; c.dataset.locked = locked ? '1' : '';
+  drawCharTile(c, 0);
   return c;
+}
+// One frame of a character tile. Unlocked characters show their own move on a loop (a hop every 1.6 s).
+function drawCharTile(c, t) {
+  const x = c.getContext('2d'), dpr = c.width / 72, id = c.dataset.id, locked = !!c.dataset.locked;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 72, 72);
+  const cyc = (t / 1000) % 1.6, HOP = 0.42, hop = !locked && cyc < HOP;
+  const ps = pose(id, { hop, k: hop ? cyc / HOP : 1, since: hop ? 9 : cyc - HOP, now: locked ? 0 : t, side: 1, motion: !locked && S.settings.motion });
+  x.fillStyle = locked ? '#2A323C' : '#8FC58A'; x.beginPath(); x.ellipse(36, 58, 26 * ps.shadow, 9 * ps.shadow, 0, 0, 7); x.fill();
+  const sz = 34, mid = ps.pivot === 'mid' ? sz * 0.55 : 0, lift = ps.y * 26;
+  x.save(); x.translate(36, 60 - lift - mid); if (ps.rot) x.rotate(ps.rot);
+  drawCharacterInk(x, id, 0, mid, sz, 2, ps.sq, ps.alpha, dpr);
+  x.restore();
+}
+let charAnim = 0;
+function animChars(t) {
+  if (!$('#chars').classList.contains('on')) { charAnim = 0; return; }
+  for (const c of document.querySelectorAll('#charGrid canvas')) if (!c.dataset.locked) drawCharTile(c, t);
+  charAnim = requestAnimationFrame(animChars);
 }
 function renderChars() {
   const g = $('#charGrid'); g.innerHTML = '';
@@ -112,10 +129,11 @@ function renderChars() {
     const b = document.createElement('button');
     b.className = 'char' + (got ? '' : ' locked') + (S.char === ch.id ? ' sel' : '');
     b.appendChild(charCanvas(ch.id, !got));
-    b.insertAdjacentHTML('beforeend', `<div class="n">${got ? ch.name : '???'}</div><div class="u">${got ? (S.char === ch.id ? 'Selected' : 'Tap to select') : ch.unlock.text}</div>`);
+    b.insertAdjacentHTML('beforeend', `<div class="n">${got ? ch.name : '???'}</div><div class="mv">${got ? MOVES[ch.id] : 'Moves: ???'}</div><div class="u">${got ? (S.char === ch.id ? 'Selected' : 'Tap to select') : ch.unlock.text}</div>`);
     b.onclick = () => { if (!got) { toast(ch.unlock.text, ''); return; } S.char = ch.id; persist(); snd.play('click'); if (game) game.char = ch.id; renderChars(); };
     g.appendChild(b);
   }
+  if (!charAnim) charAnim = requestAnimationFrame(animChars);
 }
 let statsTab = 'all';
 const fmtTime = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };

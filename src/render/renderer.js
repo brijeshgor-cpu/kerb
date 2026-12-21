@@ -4,6 +4,7 @@ import { COLS, VIEW_COLS } from '../core/config.js';
 import { objX, trainState, lightPhase } from '../core/lanes.js';
 import { biomeById, VEH } from '../core/biomes.js';
 import { Sprites, blit, drawCharacterInk, INK } from './sprites.js';
+import { pose } from './moves.js';
 import { obstacleShape, vehicleShape, OB_SHADOW, VEH_COL, CAR_COLS } from './shapes.js';
 
 const FREIGHT = ['#D9694F', '#4F94D4', '#F2B94B', '#6CC08A', '#B27FD0'];
@@ -354,16 +355,11 @@ export class Renderer {
     const c = this.c, T = this.T;
     const P = g.p;
     const cx = this.sx(vis.x), base = this.sy(vis.row, camY) + T * 0.8;
-    const lift = vis.lift * T * 0.36;
-    let sq = 1;
-    if (this.settings.motion) {
-      if (P.hop) sq = vis.k < 0.15 ? 0.82 : 1 + 0.2 * vis.lift; // crouch, then stretch in the air
-      else {
-        const since = g.t - (g.lastLand || -9);
-        sq = since < 0.06 ? 0.74 : since < 0.14 ? 1.08 : 1 + Math.sin(now / 260) * 0.025; // land squash, rebound, breathe
-      }
-    }
-    c.fillStyle = 'rgba(15,25,20,0.25)'; c.beginPath(); c.ellipse(cx, base, T * 0.28 * (1 - vis.lift * 0.3), T * 0.1 * (1 - vis.lift * 0.3), 0, 0, 7); c.fill();
+    const id0 = g.char || 'fox';
+    const side = P.face === 3 ? -1 : P.face === 4 ? 1 : 0;
+    const ps = pose(id0, { hop: !!P.hop, k: vis.k, since: g.t - (g.lastLand || -9), now, side, motion: this.settings.motion });
+    const lift = ps.y * T, sq = ps.sq;
+    c.fillStyle = 'rgba(15,25,20,0.25)'; c.beginPath(); c.ellipse(cx, base, T * 0.28 * ps.shadow, T * 0.1 * ps.shadow, 0, 0, 7); c.fill();
     let bx = 0;
     if (now - P.bumpAt < 140 && this.settings.motion) bx = Math.sin((now - P.bumpAt) / 140 * Math.PI) * T * 0.1 * (P.face === 3 ? -1 : P.face === 4 ? 1 : 0);
     const dead = g.state === 'dead';
@@ -380,7 +376,10 @@ export class Renderer {
       drawCharacterInk(c, id, cx, base, T * 0.7, P.face, 0.4, 1, this.dpr); // flattened
       return;
     }
-    drawCharacterInk(c, id, cx + bx, base - lift, T * 0.7, P.face, sq, alpha, this.dpr);
+    const s = T * 0.7, px = cx + bx, py = base - lift - (ps.pivot === 'mid' ? s * 0.55 : 0);
+    c.save(); c.translate(px, py); if (ps.rot) c.rotate(ps.rot);
+    drawCharacterInk(c, id, 0, ps.pivot === 'mid' ? s * 0.55 : 0, s, P.face, sq, alpha * ps.alpha, this.dpr);
+    c.restore();
   }
   puff(x, row, n = 4) { if (this.settings.motion && this.settings.effects !== 'off') for (let k = 0; k < n; k++) this.puffs.push({ x, row, a: (k / n) * Math.PI + Math.PI * 0.05, t0: performance.now() }); }
   burst(x, row) { this.bursts = this.bursts || []; this.bursts.push({ x, row, t0: performance.now() }); }

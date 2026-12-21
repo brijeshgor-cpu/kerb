@@ -1,17 +1,18 @@
+import { dist } from '../core/units.js';
 // Original geometric characters, drawn with Canvas 2D primitives. All share one hitbox and identical
 // movement; only the look differs.
 export const CHARACTERS = [
   { id: 'fox',        name: 'Fox',        unlock: null },
   { id: 'pedestrian', name: 'Tiny Pedestrian', unlock: null },
   { id: 'cat',        name: 'Cat',        unlock: { k: 'runs', v: 5, text: 'Complete 5 runs' } },
-  { id: 'frog',       name: 'Frog',       unlock: { k: 'dist', v: 50, text: 'Reach 50 rows' } },
-  { id: 'rabbit',     name: 'Rabbit',     unlock: { k: 'dist', v: 100, text: 'Reach 100 rows' } },
+  { id: 'frog',       name: 'Frog',       unlock: { k: 'dist', v: 50, text: `Reach ${dist(50)}` } },
+  { id: 'rabbit',     name: 'Rabbit',     unlock: { k: 'dist', v: 100, text: `Reach ${dist(100)}` } },
   { id: 'duck',       name: 'Duck',       unlock: { k: 'nearTotal', v: 25, text: '25 near misses in total' } },
   { id: 'penguin',    name: 'Penguin',    unlock: { k: 'biome', v: 'winter', text: 'Reach Winter' } },
   { id: 'raccoon',    name: 'Raccoon',    unlock: { k: 'mult', v: 3, text: 'Reach a ×3 multiplier' } },
   { id: 'panda',      name: 'Panda',      unlock: { k: 'daily', v: 7, text: 'Complete 7 Daily Crossings' } },
   { id: 'robot',      name: 'Robot',      unlock: { k: 'mult', v: 4, text: 'Reach a ×4 multiplier' } },
-  { id: 'astronaut',  name: 'Astronaut',  unlock: { k: 'dist', v: 250, text: 'Reach 250 rows' } },
+  { id: 'astronaut',  name: 'Astronaut',  unlock: { k: 'dist', v: 250, text: `Reach ${dist(250)}` } },
   { id: 'alien',      name: 'Alien',      unlock: { k: 'biomesAll', v: 6, text: 'Discover every environment' } },
 ];
 

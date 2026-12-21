@@ -1,20 +1,21 @@
 // Statistics, personal records, daily streaks, achievements and character unlocks. Pure functions over
 // the save document so they can be unit tested.
+import { dist } from '../core/units.js';
 import { CHARACTERS } from '../render/characters.js';
 
 export const ACHIEVEMENTS = [
   { id: 'first',    name: 'First Step',      text: 'Complete your first run' },
-  { id: 'century',  name: 'Century',         text: 'Reach 100 rows' },
-  { id: 'warrior',  name: 'Road Warrior',    text: 'Reach 250 rows' },
+  { id: 'century',  name: 'Century',         text: `Reach ${dist(100)}` },
+  { id: 'warrior',  name: 'Road Warrior',    text: `Reach ${dist(250)}` },
   { id: 'close',    name: 'Close Call',      text: 'Your first near miss' },
   { id: 'risk',     name: 'Risk Taker',      text: '20 near misses in one run' },
   { id: 'zone',     name: 'In the Zone',     text: 'Reach a ×4 multiplier' },
-  { id: 'owl',      name: 'Night Owl',       text: 'Reach 100 rows in Night Shift' },
-  { id: 'rush',     name: 'Rush Hour Hero',  text: 'Reach 150 rows in Rush Hour' },
+  { id: 'owl',      name: 'Night Owl',       text: `Reach ${dist(100)} in Night Shift` },
+  { id: 'rush',     name: 'Rush Hour Hero',  text: `Reach ${dist(150)} in Rush Hour` },
   { id: 'daily7',   name: 'Daily Traveller', text: 'Keep a seven-day daily streak' },
   { id: 'globe',    name: 'Globetrotter',    text: 'Discover every environment' },
   { id: 'onemore',  name: 'One More Step',   text: 'Complete 100 runs' },
-  { id: 'unstop',   name: 'Unstoppable',     text: 'Reach 500 rows' },
+  { id: 'unstop',   name: 'Unstoppable',     text: `Reach ${dist(500)}` },
 ];
 export const ALL_BIOMES = 6;
 

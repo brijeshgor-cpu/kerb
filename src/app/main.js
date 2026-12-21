@@ -1,4 +1,5 @@
 // Kerb — application shell: game loop, screens, HUD, input, audio, saving.
+import { dist } from '../core/units.js';
 import { VERSION, RELEASED, NOTES } from './version.js';
 import { STEP, DIR } from '../core/config.js';
 import { Game } from '../core/game.js';
@@ -82,17 +83,17 @@ function show(name) {
 function renderHome() {
   const k = today(), n = dailyNumber(k), r = S.daily.results[k], streak = currentStreak(S, k);
   const best = (S.modes.classic && S.modes.classic.bestScore) || 0;
-  $('#homeBest').textContent = best ? `Personal best ${best} · ${S.modes.classic.bestDist} rows` : 'Cross as far as you can.';
-  $('#dailyCard').innerHTML = `<div><div class="t">Daily Crossing #${String(n).padStart(3, '0')}</div><div class="d">${r ? `Today: ${r.score} pts · ${r.dist} rows · practise again` : 'Same crossing for everyone today'}</div></div><div class="streak">${streak ? `${streak}-day streak` : 'Start a streak'}</div>`;
+  $('#homeBest').textContent = best ? `Personal best ${best} · ${dist(S.modes.classic.bestDist)}` : 'Cross as far as you can.';
+  $('#dailyCard').innerHTML = `<div><div class="t">Daily Crossing #${String(n).padStart(3, '0')}</div><div class="d">${r ? `Today: ${r.score} pts · ${dist(r.dist)} · practise again` : 'Same crossing for everyone today'}</div></div><div class="streak">${streak ? `${streak}-day streak` : 'Start a streak'}</div>`;
 }
 function renderModes() {
   const k = today();
   $('#modeList').innerHTML = MODE_ORDER.map((id) => {
     const m = MODES[id], st = S.modes[id];
     let extra = '';
-    if (id === 'daily') { const r = S.daily.results[k]; extra = r ? `<div class="x">Official result today: ${r.score} pts, ${r.dist} rows. Further runs are practice and don't replace it.</div>` : '<div class="x">Your first finished run today is your official result.</div>'; }
+    if (id === 'daily') { const r = S.daily.results[k]; extra = r ? `<div class="x">Official result today: ${r.score} pts, ${dist(r.dist)}. Further runs are practice and don't replace it.</div>` : '<div class="x">Your first finished run today is your official result.</div>'; }
     if (id === 'zen') extra = `<div class="seg" data-zen>${['easy', 'normal', 'hard'].map((l) => `<button data-l="${l}" class="${S.settings.zenLevel === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div><div class="x">No camera pressure; a hit sends you back to the last pavement. Zen results never count towards records.</div>`;
-    const best = id === 'daily' ? (S.daily.results[k] ? `${S.daily.results[k].score}` : '') : st && st.bestScore ? `Best ${st.bestScore} · ${st.bestDist} rows` : '';
+    const best = id === 'daily' ? (S.daily.results[k] ? `${S.daily.results[k].score}` : '') : st && st.bestScore ? `Best ${st.bestScore} · ${dist(st.bestDist)}` : '';
     return `<div class="mode" role="button" tabindex="0" data-mode="${id}"><div class="top"><span class="n">${m.name}</span><span class="b">${best}</span></div><div class="x">${m.blurb}</div>${extra}</div>`;
   }).join('');
 }
@@ -137,8 +138,8 @@ function renderStats(tab) {
   const d = S.daily;
   $('#statsBody').innerHTML = `<div class="tabs">${tabs.map((t) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t === 'all' ? 'All' : MODES[t].name}</button>`).join('')}</div>
   ${tab === 'zen' ? '<p class="note">Zen practice is kept apart from competitive records.</p>' : ''}
-  <div class="tiles">${tile(v.bestScore, 'Highest score')}${tile(v.bestDist, 'Furthest (rows)')}${tile(v.runs, 'Runs')}${tile(v.avgDist.toFixed(1), 'Average rows')}
-  ${tile(v.totalRows, 'Rows travelled')}${tile(v.totalNear, 'Near misses')}${tile(v.bestNear, 'Most near misses, one run')}${tile('×' + v.bestMult, 'Highest multiplier')}</div>
+  <div class="tiles">${tile(v.bestScore, 'Highest score')}${tile(dist(v.bestDist), 'Furthest')}${tile(v.runs, 'Runs')}${tile(dist(v.avgDist), 'Average distance')}
+  ${tile(dist(v.totalRows), 'Distance travelled')}${tile(v.totalNear, 'Near misses')}${tile(v.bestNear, 'Most near misses, one run')}${tile('×' + v.bestMult, 'Highest multiplier')}</div>
   <h3>Recent trend</h3>${spark}
   <h3>More</h3><div class="list">
    <div class="r"><span>Time played</span><span>${fmtTime(v.time)}</span></div>
@@ -280,7 +281,7 @@ function finishRun() {
   const rows = [];
   if (sum.mode === 'daily') { const o = S.daily.results[sum.daily]; rows.push(['Daily Crossing', `#${String(dailyNumber(sum.daily)).padStart(3, '0')}`]); if (o) rows.push(['Official result', `${o.score}`]); }
   if (sum.mode !== 'zen') rows.push(['Personal best', `${Math.max(before.bestScore || 0, m.bestScore)}`]);
-  rows.push(['Distance', `${sum.dist} rows`]);
+  rows.push(['Distance', dist(sum.dist)]);
   rows.push(['Near misses', `${sum.near}`]);
   rows.push(['Highest multiplier', `×${sum.bestMult}`]);
   if (sum.mode === 'precision') rows.push(['Moves used', `${sum.moves}`]);
@@ -297,7 +298,7 @@ function shareText() {
   if (!lastResult) return '';
   const { sum } = lastResult;
   const head = sum.mode === 'daily' ? `KERB — DAILY CROSSING #${String(dailyNumber(sum.daily)).padStart(3, '0')}${sum.practice ? ' (practice)' : ''}` : `KERB — ${MODES[sum.mode].name.toUpperCase()}`;
-  const lines = [head, '', `Score: ${sum.score}`, `Distance: ${sum.dist} rows`, `Near misses: ${sum.near}`, `Best multiplier: ×${sum.bestMult}`];
+  const lines = [head, '', `Score: ${sum.score}`, `Distance: ${dist(sum.dist)}`, `Near misses: ${sum.near}`, `Best multiplier: ×${sum.bestMult}`];
   if (sum.mode === 'daily') lines.push(`Daily streak: ${currentStreak(S, today())} days`);
   lines.push('', 'One step further.');
   return lines.join('\n');

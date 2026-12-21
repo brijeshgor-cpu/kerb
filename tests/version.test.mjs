@@ -21,3 +21,12 @@ test('changelog starts with this version', () => {
   assert.equal(top[1], VERSION);
   assert.equal(top[2], RELEASED);
 });
+
+test('distances show in metres, then km', async () => {
+  const { dist } = await import('../src/core/units.js');
+  assert.equal(dist(0), '0 m');
+  assert.equal(dist(224), '672 m');
+  assert.equal(dist(528), '1.58 km');
+  assert.equal(dist(5000), '15.0 km');
+  assert.equal(dist(132), '396 m');
+});

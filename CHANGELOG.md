@@ -2,6 +2,12 @@
 
 Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
 
+## v1.2 — 2026-12-21
+- Distances are shown in metres instead of rows: one hop forward is 3 m (about the width of a road lane; an
+  assumption chosen so the numbers feel real), switching to km from 1,000 m. Statistics, the results screen, the home
+  screen, mode cards, unlock and achievement goals and the share text all use it (`src/core/units.js`).
+- Saved data is unchanged (still counted in hops), so existing bests and unlocks carry over exactly.
+
 ## v1.1 — 2026-12-21
 - Bolder logo: chunky rounded letters in the game's car colours (yellow, red, blue, green) with an ink outline and a
   stacked 3D edge, each tilted a little and hopping in turn. The hop stops with Reduce motion.

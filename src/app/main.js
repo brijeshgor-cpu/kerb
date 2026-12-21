@@ -1,4 +1,5 @@
 // Kerb — application shell: game loop, screens, HUD, input, audio, saving.
+import { VERSION, RELEASED, NOTES } from './version.js';
 import { STEP, DIR } from '../core/config.js';
 import { Game } from '../core/game.js';
 import { MODES, MODE_ORDER } from '../core/modes.js';
@@ -152,6 +153,7 @@ function renderStats(tab) {
   <h3>Most common endings</h3><div class="list">${causes.length ? causes.map(([c, n]) => `<div class="r"><span>${CAUSE_SHORT[c] || c}</span><span>${n} · ${Math.round((n / v.runs) * 100)}%</span></div>`).join('') : '<div class="r"><span>No runs yet</span><span></span></div>'}</div>
   <h3>Achievements</h3><div class="list">${ACHIEVEMENTS.map((a) => `<div class="ach ${S.ach[a.id] ? 'got' : ''}"><div class="i">${S.ach[a.id] ? '✓' : '·'}</div><div><div class="n">${a.name}</div><div class="d">${a.text}</div></div></div>`).join('')}</div>`;
 }
+const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 function renderSettings() {
   const st = S.settings;
   const sw = (key, label, help) => `<div class="set"><div><div class="l">${label}</div>${help ? `<div class="h">${help}</div>` : ''}</div><button class="switch ${st[key] ? 'on' : ''}" data-sw="${key}" role="switch" aria-checked="${!!st[key]}" aria-label="${label}"></button></div>`;
@@ -169,7 +171,9 @@ function renderSettings() {
       <div class="seg" data-fx>${['full', 'reduced', 'off'].map((l) => `<button data-l="${l}" class="${st.effects === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div></div></div>
   <h3>About pausing</h3><p class="note">You can pause any mode. The board is hidden while paused, so a pause can't be used to plan. In Daily Crossing your first finished run of the day is your official result; later runs are practice and never replace it.</p>
   <h3>Data</h3><div class="list"><div class="set"><div><div class="l">Reset progress</div><div class="h">Clears statistics, achievements and unlocks on this device</div></div><button class="ghost danger" id="resetBtn">Reset</button></div></div>
-  <p class="note" style="margin-top:16px">Kerb · works offline once loaded · everything is stored on this device.</p>`;
+  <h3>About</h3><div class="list"><div class="set"><div><div class="l">Version</div><div class="h">Released ${fmtDate(RELEASED)}</div></div><b id="verNum">v${VERSION}</b></div>
+  <div class="set"><div><div class="l">What's new</div><div class="h">${NOTES.join('<br>')}</div></div></div></div>
+  <p class="note" style="margin-top:16px">Kerb v${VERSION} · works offline once loaded · everything is stored on this device.</p>`;
 }
 
 // ---------- HUD and feedback ----------

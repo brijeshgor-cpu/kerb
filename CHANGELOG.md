@@ -1,17 +1,26 @@
 # Changelog
 
-## 1.2.2 — 2026-12-21: full screen on iPhone
+Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
+
+## v1.0 — 2026-12-21
+First numbered release: everything below, as one version.
+- Fills the whole screen on iPhone; new home-screen icon; soundtrack that builds with your multiplier, new sound
+  effects and ambience; cartoon graphics; six modes, six environments, 12 characters, 12 achievements, offline play.
+- Settings → About shows the version, its date and what's new.
+
+## Development builds before v1.0
+### Build 1.2.2 — 2026-12-21: full screen on iPhone
 - iPhone Home Screen app: iOS reported a viewport shorter than the screen, which left a blank strip at the bottom. The
   app is now sized to the full screen height there (`fitScreen()` in `main.js`, re-run on resize and rotation).
 - Portrait phones: the 9 playable columns fill the width, without the shaded strips at each side.
 
-## 1.2.1 — 2026-12-21: app icon
+### Build 1.2.1 — 2026-12-21: app icon
 - New home-screen icon drawn with the game's own sprites: the fox mid-hop over a road with a car coming, ink outlines,
   a near-miss spark. Full bleed (iOS and Android add their own rounded or round mask; the fox sits in the safe zone).
 - Sizes: 180 (Apple touch icon), 192, 512 (also maskable), 1024, and a 32-pixel favicon. Rebuild them with
   `node tools/make-icons.cjs` from `tools/icon.html`.
 
-## 1.2.0 — 2026-12-21: music and sound
+### Build 1.2.0 — 2026-12-21: music and sound
 - Original soundtrack, "One Step Further" (112 bpm, C major, 16-bar loop), synthesised live with a look-ahead
   scheduler. It builds with your momentum: bass, plucks, kick and hats at ×1; snare at ×1.5; lead melody at ×2;
   octave-doubled lead and 16th hats at ×3; a sparkle arpeggio at ×4. Menus play a soft pad version; pause and the
@@ -23,7 +32,7 @@
 - Ambience: traffic hum, river and rail rumble that follow what's around you.
 - Settings: music on by default with its own volume, an Ambient sounds switch. Audio pauses when the tab is hidden.
 
-## 1.1.0 — 2026-12-21: cartoon look
+### Build 1.1.0 — 2026-12-21: cartoon look
 - Ink outlines on characters, vehicles and obstacles: shapes are drawn once to an offscreen canvas and outlined by
   stamping a dark silhouette at 12 offsets (`src/render/sprites.js`), cached per sprite and size, so it costs nothing
   per frame. Logs, boats, lily pads, trains and aircraft are stroked directly.
@@ -35,7 +44,7 @@
   stones, foam along river banks, bobbing logs and boats, flowering lily pads; slightly brighter grass and water.
 - Effects: dust puffs on landing, a comic star burst on a hit, a sinking ripple in water, outlined bouncing score popups.
 
-## 1.0.0 — 2026-12-21
+### Build 1.0.0 — 2026-12-21
 First playable release, built in the brief's phase order with each phase tested before the next.
 
 - **Phase 1, core:** geometric characters, grid movement with buffered input, roads and vehicles, safe rows with

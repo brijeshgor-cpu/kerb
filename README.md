@@ -4,6 +4,9 @@
 (Canvas 2D, ES modules, no libraries, no build step, no backend).
 
 ## Play
+
+**Play now: https://brijeshgor-cpu.github.io/kerb/** (add it to your Home Screen to play offline)
+
 - Tap to hop forward. Swipe to move in any direction. Optional on-screen pad in Settings.
 - Desktop: arrow keys or WASD, Space to hop forward, Esc or P to pause, Enter to try again.
 - Score: 1 point a new row, +3 a near miss (plus a streak bonus), +5 for a tough crossing, +10 for a new environment.

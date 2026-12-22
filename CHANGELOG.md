@@ -2,6 +2,9 @@
 
 Versions go up by one with every update (v1.0, v1.1, v1.2, …). The number is shown in Settings → About.
 
+## v1.5 — 2026-12-22
+- Offline: the game now clears only its own older offline copies when it updates, and reads only from its own copy. It no longer deletes the offline copies of other BG Studios apps on the same site. Saves, scores and settings are untouched.
+
 ## v1.4 — 2026-12-21
 - Power-ups on road cells (`src/core/powerups.js`). Hop onto one to collect it; vehicles drive over them, so grabbing
   one is a risk.
